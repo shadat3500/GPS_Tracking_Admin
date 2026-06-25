@@ -1,28 +1,32 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { IoIosArrowBack } from "react-icons/io";
 import { HiOutlineLockClosed, HiEye, HiEyeOff } from "react-icons/hi";
+import { useResetPasswordMutation } from "../../../redux/features/auth/authApi";
+import { toast } from "sonner";
 
-const PasswordField = ({ label, placeholder, value, onChange }) => {
+const PasswordField = ({ label, placeholder, value, onChange, autoComplete }) => {
   const [show, setShow] = useState(false);
   return (
     <div className="mb-5">
-      <label className="font-semibold text-white block mb-2">{label}</label>
-      <div className="flex items-center border border-[#fecd38] rounded-md px-3 gap-2 focus-within:ring-1 focus-within:ring-[#fecd38] transition-all">
-        <HiOutlineLockClosed className="text-[#fecd38] text-lg shrink-0" />
+      <label className="font-semibold text-gray-700 block mb-1.5 text-sm">{label}</label>
+      <div className="flex items-center border border-gray-200 rounded-xl px-3 gap-2 bg-gray-50 focus-within:border-[#fecd38] focus-within:ring-2 focus-within:ring-[#fecd38]/20 transition-all">
+        <HiOutlineLockClosed className="text-gray-400 text-lg shrink-0" />
         <input
           type={show ? "text" : "password"}
           placeholder={placeholder}
           value={value}
           onChange={onChange}
-          className="w-full p-2 bg-transparent text-white placeholder-gray-500 focus:outline-none text-sm"
+          autoComplete={autoComplete}
+          required
+          className="w-full py-2.5 bg-transparent text-gray-900 placeholder-gray-400 focus:outline-none text-sm"
         />
         <button
           type="button"
           onClick={() => setShow((v) => !v)}
-          className="text-gray-400 hover:text-[#fecd38] transition-colors shrink-0"
+          className="text-gray-400 hover:text-gray-600 transition-colors shrink-0"
         >
-          {show ? <HiEyeOff className="text-lg" /> : <HiEye className="text-lg" />}
+          {show ? <HiEyeOff size={18} /> : <HiEye size={18} />}
         </button>
       </div>
     </div>
@@ -30,12 +34,17 @@ const PasswordField = ({ label, placeholder, value, onChange }) => {
 };
 
 const NewPassword = () => {
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState("");
+  const navigate  = useNavigate();
+  const { email } = useParams();
+  const decodedEmail = decodeURIComponent(email || "");
 
-  const handleSubmit = (e) => {
+  const [resetPassword, { isLoading }] = useResetPasswordMutation();
+
+  const [password,        setPassword]        = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error,           setError]           = useState("");
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
@@ -43,82 +52,123 @@ const NewPassword = () => {
       setError("Both fields are required.");
       return;
     }
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters.");
+      return;
+    }
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
       return;
     }
 
-    setIsLoading(true);
-    setTimeout(() => setIsLoading(false), 2000);
+    try {
+      // Server validates body: { email, password }
+      const res = await resetPassword({
+        email:    decodedEmail,
+        password,
+      }).unwrap();
+
+      toast.success(res?.message || "Password updated! Please log in.");
+      navigate("/auth/login");
+    } catch (err) {
+      const msg =
+        err?.data?.message ||
+        err?.data?.error   ||
+        "Failed to reset password. Please try again.";
+      setError(msg);
+    }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-black px-4 gap-10 flex-wrap">
-      {/* Card */}
+    <div className="min-h-screen flex bg-gray-50">
 
-      <div className="md:block hidden">
-        <img src="/Auth/login.png" alt="" />
-      </div>
-      
-      <div className="w-full max-w-md border border-[#fecd38] rounded-lg p-10 bg-black/40 shadow-lg">
-
-        {/* Back + Title */}
-        <div className="flex items-center gap-2 mb-3">
-          <Link
-            to="/auth/login"
-            className="text-gray-400 hover:text-[#fecd38] transition-colors"
-          >
-            <IoIosArrowBack className="text-xl" />
-          </Link>
-          <h1 className="text-white text-3xl font-medium">Update Password</h1>
+      {/* Left illustration */}
+      <div className="hidden lg:flex flex-1 items-center justify-center bg-gradient-to-br from-[#fffbea] to-[#fff3b0] px-12">
+        <div className="text-center max-w-sm">
+          <img src="/Auth/login.png" alt="Reset password" className="w-full max-w-xs mx-auto drop-shadow-lg" />
+          <h2 className="text-2xl font-bold text-gray-800 mt-6">Create New Password</h2>
+          <p className="text-gray-500 text-sm mt-2">Choose a strong password for your account.</p>
         </div>
+      </div>
 
-        <p className="text-gray-400 text-sm leading-relaxed mb-7">
-          Enter your new password below. Make sure it's strong and secure.
-        </p>
+      {/* Right form */}
+      <div className="flex-1 flex items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md">
 
-        {/* Divider */}
-        <div className="border-t border-[#fecd38]/30 mb-7" />
-
-        {/* Form */}
-        <form onSubmit={handleSubmit}>
-          <PasswordField
-            label="New Password"
-            placeholder="Enter new password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-
-          <PasswordField
-            label="Confirm Password"
-            placeholder="Confirm new password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-          />
-
-          {error && (
-            <p className="text-red-500 text-xs mb-4 -mt-2">{error}</p>
-          )}
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full p-2.5 bg-[#fecd38] font-semibold text-black rounded-md hover:bg-orange-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-1"
-          >
-            {isLoading ? "Updating..." : "Update Password"}
-          </button>
-        </form>
-
-        {/* Back to login */}
-        <p className="text-center text-gray-400 text-sm mt-6">
-          Remember your password?{" "}
-          <Link
-            to="/auth/login"
-            className="text-[#fecd38] hover:text-orange-500 transition-colors font-semibold"
-          >
-            Back to Login
+          <Link to="/auth/login" className="inline-flex items-center gap-1.5 text-gray-500 hover:text-gray-800 text-sm font-medium mb-6 transition-colors">
+            <IoIosArrowBack size={18} /> Back to Login
           </Link>
-        </p>
+
+          <div className="mb-7">
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">New Password</h1>
+            <p className="text-gray-500 text-sm mt-1.5">
+              Set a new password for{" "}
+              <span className="font-semibold text-gray-800 break-all">{decodedEmail}</span>
+            </p>
+          </div>
+
+          {/* Card */}
+          <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-7 sm:p-9">
+
+            {/* Error */}
+            {error && (
+              <div className="mb-5 px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm flex items-start gap-2">
+                <span className="shrink-0">⚠</span><span>{error}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit}>
+              <PasswordField
+                label="New Password"
+                placeholder="Minimum 6 characters"
+                value={password}
+                onChange={(e) => { setError(""); setPassword(e.target.value); }}
+                autoComplete="new-password"
+              />
+
+              <PasswordField
+                label="Confirm New Password"
+                placeholder="Re-enter your new password"
+                value={confirmPassword}
+                onChange={(e) => { setError(""); setConfirmPassword(e.target.value); }}
+                autoComplete="new-password"
+              />
+
+              {/* Password strength */}
+              {password && (
+                <div className="flex gap-1 mb-4 -mt-3">
+                  {[...Array(4)].map((_, i) => (
+                    <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${
+                      password.length >= (i + 1) * 2
+                        ? password.length >= 10 ? "bg-green-500" : password.length >= 6 ? "bg-yellow-400" : "bg-red-400"
+                        : "bg-gray-200"
+                    }`} />
+                  ))}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full py-3 bg-[#fecd38] hover:bg-yellow-400 text-gray-900 font-bold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm shadow-sm mt-1"
+              >
+                {isLoading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <span className="w-4 h-4 border-2 border-gray-900/30 border-t-gray-900 rounded-full animate-spin" />
+                    Updating password...
+                  </span>
+                ) : "Update Password"}
+              </button>
+            </form>
+
+            <p className="text-center text-gray-500 text-sm mt-6">
+              Back to{" "}
+              <Link to="/auth/login" className="text-[#ca9a00] hover:text-[#fecd38] font-semibold transition-colors">
+                Sign In
+              </Link>
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );

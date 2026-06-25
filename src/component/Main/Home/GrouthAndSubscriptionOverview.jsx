@@ -1,70 +1,81 @@
-import React, { useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
 const clusterIcon = (count, color) => {
   const colors = {
-    blue: '#2563eb',
-    green: '#16a34a',
-    orange: '#ea580c',
-    yellow: '#ca8a04',
-    red: '#dc2626',
-    purple: '#7c3aed',
+    blue: '#2563eb', green: '#16a34a', orange: '#ea580c',
+    yellow: '#ca8a04', red: '#dc2626', purple: '#7c3aed',
   };
   const bg = colors[color] || '#2563eb';
   return L.divIcon({
     className: '',
     html: `<div style="background:${bg};color:#fff;border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.25)">${count}</div>`,
-    iconSize: [32, 32],
-    iconAnchor: [16, 16],
+    iconSize: [32, 32], iconAnchor: [16, 16],
   });
 };
 
-const alertIcon = () =>
-  L.divIcon({
-    className: '',
-    html: `<div style="background:#f59e0b;color:#fff;border-radius:4px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:16px;border:2px solid #fff;">⚠</div>`,
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
-  });
+const alertIcon = () => L.divIcon({
+  className: '',
+  html: `<div style="background:#f59e0b;color:#fff;border-radius:4px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:16px;border:2px solid #fff;">⚠</div>`,
+  iconSize: [28, 28], iconAnchor: [14, 14],
+});
 
-const kaabahIcon = () =>
-  L.divIcon({
-    className: '',
-    html: `
-      <div style="background:#1a1a1a;color:#fff;border-radius:8px;width:48px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;border:2.5px solid #fff;">
-        🕋
-        <div style="font-size:6px;margin-top:1px;white-space:nowrap;">MASJID AL HARAM</div>
-      </div>`,
-    iconSize: [48, 48],
-    iconAnchor: [24, 24],
-  });
+const kaabahIcon = () => L.divIcon({
+  className: '',
+  html: `<div style="background:#1a1a1a;color:#fff;border-radius:8px;width:48px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;border:2.5px solid #fff;">🕋<div style="font-size:6px;margin-top:1px;white-space:nowrap;">MASJID AL HARAM</div></div>`,
+  iconSize: [48, 48], iconAnchor: [24, 24],
+});
 
 const pinIcon = (color) => {
   const bg = color === 'red' ? '#dc2626' : '#2563eb';
   return L.divIcon({
     className: '',
     html: `<div style="width:24px;height:24px;background:${bg};border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.3)"></div>`,
-    iconSize: [24, 24],
-    iconAnchor: [12, 24],
+    iconSize: [24, 24], iconAnchor: [12, 24],
   });
 };
 
 const MARKERS = [
-  { pos: [21.4225, 39.8262], icon: kaabahIcon(),         label: 'Masjid Al Haram' },
-  { pos: [21.4545, 39.8200], icon: clusterIcon(8, 'blue'),   label: '8 members' },
-  { pos: [21.4380, 39.7950], icon: clusterIcon(12, 'green'),  label: '12 members' },
-  { pos: [21.3960, 39.7800], icon: clusterIcon(25, 'blue'),   label: '25 members' },
-  { pos: [21.3700, 39.8100], icon: clusterIcon(3, 'orange'),  label: '3 members' },
-  { pos: [21.3750, 39.9200], icon: clusterIcon(15, 'green'),  label: '15 members' },
-  { pos: [21.4600, 39.9500], icon: clusterIcon(7, 'blue'),    label: '7 members' },
-  { pos: [21.3800, 39.8600], icon: alertIcon(),           label: 'Alert zone' },
-  { pos: [21.3560, 39.9800], icon: pinIcon('red'),        label: 'SOS Alert – Arafat' },
-  { pos: [21.4100, 39.8700], icon: pinIcon('blue'),       label: 'Location pin' },
+  { pos: [21.4225, 39.8262], label: 'Masjid Al Haram',    icon: () => kaabahIcon() },
+  { pos: [21.4545, 39.8200], label: '8 members',           icon: () => clusterIcon(8,  'blue') },
+  { pos: [21.4380, 39.7950], label: '12 members',          icon: () => clusterIcon(12, 'green') },
+  { pos: [21.3960, 39.7800], label: '25 members',          icon: () => clusterIcon(25, 'blue') },
+  { pos: [21.3700, 39.8100], label: '3 members',           icon: () => clusterIcon(3,  'orange') },
+  { pos: [21.3750, 39.9200], label: '15 members',          icon: () => clusterIcon(15, 'green') },
+  { pos: [21.4600, 39.9500], label: '7 members',           icon: () => clusterIcon(7,  'blue') },
+  { pos: [21.3800, 39.8600], label: 'Alert zone',          icon: () => alertIcon() },
+  { pos: [21.3560, 39.9800], label: 'SOS Alert – Arafat', icon: () => pinIcon('red') },
+  { pos: [21.4100, 39.8700], label: 'Location pin',        icon: () => pinIcon('blue') },
 ];
 
 const GrouthAndSubscriptionOverview = () => {
+  const containerRef = useRef(null);
+  const mapRef       = useRef(null);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || mapRef.current) return;
+
+    const map = L.map(el, { zoomControl: true }).setView([21.3891, 39.8579], 11);
+    mapRef.current = map;
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors',
+    }).addTo(map);
+
+    MARKERS.forEach(({ pos, label, icon }) => {
+      L.marker(pos, { icon: icon() })
+        .addTo(map)
+        .bindPopup(label);
+    });
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
   return (
     <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
       {/* Header */}
@@ -83,23 +94,8 @@ const GrouthAndSubscriptionOverview = () => {
         </button>
       </div>
 
-      {/* Map */}
-      <MapContainer
-        center={[21.3891, 39.8579]}
-        zoom={11}
-        style={{ height: '480px', width: '100%' }}
-        zoomControl={true}
-      >
-        <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution="© OpenStreetMap contributors"
-        />
-        {MARKERS.map((m, i) => (
-          <Marker key={i} position={m.pos} icon={m.icon}>
-            <Popup>{m.label}</Popup>
-          </Marker>
-        ))}
-      </MapContainer>
+      {/* Map container — Leaflet mounts here via useEffect */}
+      <div ref={containerRef} style={{ height: '480px', width: '100%' }} />
     </div>
   );
 };

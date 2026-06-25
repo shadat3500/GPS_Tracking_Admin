@@ -6,7 +6,7 @@ import AllAgencies from "../../component/Main/Home/AllAgencies";
 
 const DashboardHome = () => {
 
-  const user = JSON.parse(localStorage.getItem("user"));
+  const user = (() => { try { return JSON.parse(localStorage.getItem("user")); } catch { return null; } })();
   const navigate = useNavigate();
   
   // if (!user) {

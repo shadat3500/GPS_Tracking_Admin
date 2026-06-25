@@ -7,29 +7,21 @@ const demoNotifications = [
   { _id: "1", msg: "New agency 'Mahmudul Hasan' has been registered successfully.", createdAt: new Date(Date.now() - 2 * 60000).toISOString() },
   { _id: "2", msg: "Visitor count reached 500 for the Tech Summit 2025 event.", createdAt: new Date(Date.now() - 45 * 60000).toISOString() },
   { _id: "3", msg: "Payment failed for booking #TK-00293. Please review.", createdAt: new Date(Date.now() - 3 * 3600000).toISOString() },
-  { _id: "4", msg: "Group 'Dhaka Travelers' has been created by Rakib Hasan.", createdAt: new Date(Date.now() - 1 * 86400000).toISOString() },
+  { _id: "4", msg: "Group 'Dhaka Travelers' has been created by Rakib Hasan.", createdAt: new Date(Date.now() - 86400000).toISOString() },
   { _id: "5", msg: "System maintenance scheduled for Sunday 2:00 AM – 4:00 AM.", createdAt: new Date(Date.now() - 3 * 86400000).toISOString() },
-  { _id: "6", msg: "New leader assigned to group 'Cox's Bazar Tour 2025'.", createdAt: new Date(Date.now() - 6 * 86400000).toISOString() },
 ];
 
 const formatTime = (dateStr) => {
   if (!dateStr) return "";
-  const now = new Date();
-  const date = new Date(dateStr);
-  const diffMs = now - date;
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMins / 60);
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffMins < 1) return "Just now";
-  if (diffMins < 60) return `${diffMins} min ago`;
-  if (diffHours < 24) return `${diffHours} hr ago`;
-  if (diffDays < 7) return `${diffDays} day${diffDays > 1 ? "s" : ""} ago`;
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const diff = Math.floor((Date.now() - new Date(dateStr)) / 1000);
+  if (diff < 60) return "Just now";
+  if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)} hr ago`;
+  return `${Math.floor(diff / 86400)} day${Math.floor(diff / 86400) > 1 ? "s" : ""} ago`;
 };
 
 const NotificationDrawer = ({ open, onClose }) => {
   const drawerRef = useRef(null);
-
   useEffect(() => {
     const handler = (e) => {
       if (open && drawerRef.current && !drawerRef.current.contains(e.target)) onClose();
@@ -40,54 +32,32 @@ const NotificationDrawer = ({ open, onClose }) => {
 
   return (
     <>
-      <div
-        className={`fixed inset-0 bg-black/60 z-20 transition-opacity duration-300 ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`}
-        onClick={onClose}
-      />
-      <div
-        ref={drawerRef}
-        className={`fixed top-0 right-0 h-full w-full max-w-sm bg-[#1a1a1a] border-l border-[#2a2a2a] z-30 flex flex-col transform transition-transform duration-300 ease-in-out ${open ? "translate-x-0" : "translate-x-full"}`}
-      >
-        {/* Drawer Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#2a2a2a]">
+      <div className={`fixed inset-0 bg-black/50 z-[1200] transition-opacity duration-300 ${open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`} onClick={onClose} />
+      <div ref={drawerRef} className={`fixed top-0 right-0 h-full w-full max-w-sm bg-white border-l border-gray-100 z-[1300] flex flex-col transform transition-transform duration-300 ease-in-out shadow-2xl ${open ? "translate-x-0" : "translate-x-full"}`}>
+        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
           <div className="flex items-center gap-3">
-            <h2 className="text-white text-base font-bold">Notifications</h2>
-            <span className="px-2 py-0.5 rounded-full bg-[#fecd38] text-white text-xs font-semibold">
-              {demoNotifications.length}
-            </span>
+            <h2 className="text-gray-900 text-base font-bold">Notifications</h2>
+            <span className="px-2 py-0.5 rounded-full bg-red-500 text-white text-xs font-semibold">{demoNotifications.length}</span>
           </div>
-          <button
-            onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-lg border border-[#2a2a2a] text-gray-400 hover:text-white hover:border-[#444] transition-colors"
-          >
+          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:text-gray-800 transition-colors">
             <IoClose size={18} />
           </button>
         </div>
-
-        {/* Notification List */}
-        <div className="flex-1 overflow-y-auto divide-y divide-[#242424]">
+        <div className="flex-1 overflow-y-auto divide-y divide-gray-50">
           {demoNotifications.map((notif) => (
-            <div
-              key={notif._id}
-              className="flex items-start gap-3 px-5 py-4 hover:bg-[#222] transition-colors"
-            >
-              <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-[#2a2a2a]">
-                <MdNotificationsNone size={16} className="text-[#fecd38]" />
+            <div key={notif._id} className="flex items-start gap-3 px-5 py-4 hover:bg-gray-50 transition-colors">
+              <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 mt-0.5 bg-red-50">
+                <MdNotificationsNone size={16} className="text-red-500" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm text-[#e0e0e0] leading-relaxed">{notif.msg}</p>
-                <p className="text-xs text-[#555] mt-1.5">{formatTime(notif.createdAt)}</p>
+                <p className="text-sm text-gray-700 leading-relaxed">{notif.msg}</p>
+                <p className="text-xs text-gray-400 mt-1.5">{formatTime(notif.createdAt)}</p>
               </div>
             </div>
           ))}
         </div>
-
-        {/* Drawer Footer */}
-        <div className="px-5 py-4 border-t border-[#2a2a2a]">
-          <button
-            onClick={onClose}
-            className="w-full py-2.5 rounded-xl border border-[#2a2a2a] text-sm font-semibold text-gray-400 hover:text-white hover:border-[#444] transition-colors"
-          >
+        <div className="px-5 py-4 border-t border-gray-100">
+          <button onClick={onClose} className="w-full py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors">
             Close
           </button>
         </div>
@@ -102,42 +72,44 @@ const Header = ({ toggleSidebar }) => {
 
   return (
     <>
-      <div className="w-full px-5 py-3.5  flex bg-white justify-between items-center border-b border-white/10 sticky top-0 left-0 z-10">
-        {/* Left — welcome */}
-        <div>
-          <h2 className="text-2xl font-semibold text-black">Welcome, Enrique</h2>
-          <p className="text-[#fe3838] text-sm">Have a nice day!</p>
+      <div className="w-full px-4 py-3 flex bg-white justify-between items-center border-b border-gray-100 sticky top-0 left-0 z-[1050] shadow-sm">
+        {/* Left — hamburger (mobile) + title */}
+        <div className="flex items-center gap-3">
+          <button
+            className="md:hidden text-gray-700 hover:text-gray-900 p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+            onClick={toggleSidebar}
+          >
+            <FiMenu size={22} />
+          </button>
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold text-gray-900 leading-tight">Welcome, Admin</h2>
+            <p className="text-[#fe3838] text-xs font-medium">Have a nice day!</p>
+          </div>
         </div>
 
-        {/* Mobile hamburger */}
-
         {/* Right — bell + avatar */}
-        <div className="flex items-center gap-3">
-          <button className="md:hidden text-black text-3xl" onClick={toggleSidebar}>
-            <FiMenu />
-          </button>
+        <div className="flex items-center gap-2 sm:gap-3">
           <button
             onClick={() => setDrawerOpen(true)}
-            className="relative p-2 rounded-full border border-white/20 hover:border-white/40 transition-colors"
+            className="relative p-2 rounded-xl border border-gray-100 hover:bg-gray-50 transition-colors"
           >
-            <MdNotificationsNone className="size-7 text-gray-400" />
+            <MdNotificationsNone className="text-gray-500" size={22} />
             {notifCount > 0 && (
-              <span className="absolute top-1 right-1 w-4 h-4 text-white text-[10px] font-bold flex items-center justify-center bg-red-600 rounded-full">
+              <span className="absolute -top-1 -right-1 w-4 h-4 text-white text-[9px] font-bold flex items-center justify-center bg-red-500 rounded-full">
                 {notifCount > 9 ? "9+" : notifCount}
               </span>
             )}
           </button>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
             <img
-              className="w-11 h-11 rounded-full border-2 border-[#fecd38] object-cover cursor-pointer"
-              src="https://faisal5000.merinasib.shop/images/User_Avatar.png"
-              alt="User Profile"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border-2 border-red-100 object-cover"
+              src="https://ui-avatars.com/api/?name=Admin&background=fe3838&color=fff&size=64"
+              alt="Admin"
             />
-
-            <div className="hidden md:block">
-              <h1 className="text-sm font-semibold">Enrique</h1>
-              <span className="text-xs text-gray-400 ">Admin</span>
+            <div className="hidden sm:block">
+              <p className="text-sm font-semibold text-gray-800 leading-tight">Admin</p>
+              <p className="text-xs text-gray-400">Super Admin</p>
             </div>
           </div>
         </div>

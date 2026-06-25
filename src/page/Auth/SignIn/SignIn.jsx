@@ -1,77 +1,186 @@
-
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import { HiEye, HiEyeOff, HiOutlineMail, HiOutlineLockClosed } from 'react-icons/hi';
+import { useLoginMutation } from '../../../redux/features/auth/authApi';
+import { loggedUser } from '../../../redux/features/auth/authSlice';
+import { toast } from 'sonner';
 
 const SignIn = () => {
-  const [showPassword, setShowPassword] = useState(false);
+  const navigate   = useNavigate();
+  const dispatch   = useDispatch();
+  const [login, { isLoading }] = useLoginMutation();
 
-  const togglePassword = () => {
-    setShowPassword(prevState => !prevState);
+  const [form, setForm]           = useState({ email: '', password: '' });
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError]         = useState('');
+
+  const handleChange = (e) => {
+    setError('');
+    setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    if (!form.email || !form.password) {
+      setError('Email and password are required.');
+      return;
+    }
+
+    try {
+      const res = await login(form).unwrap();
+
+      // Server returns: { code, message, data: { user, tokens: { access: { token } } } }
+      const token = res.data?.tokens?.access?.token;
+      const user  = res.data?.user;
+
+      if (!token) {
+        setError('Login failed — no token received. Check your credentials.');
+        return;
+      }
+
+      // Persist to localStorage for non-redux access
+      localStorage.setItem('token', token);
+      localStorage.setItem('user',  JSON.stringify(user));
+
+      // Store in Redux
+      dispatch(loggedUser({ token, user }));
+
+      toast.success('Login successful! Welcome back.');
+      navigate('/');
+    } catch (err) {
+      const isFetchError = err?.status === 'FETCH_ERROR' || err?.error?.includes?.('fetch');
+      const msg = isFetchError
+        ? 'Cannot reach the server. Make sure the backend is running and try again.'
+        : err?.data?.message || err?.data?.error || 'Invalid email or password. Please try again.';
+      setError(msg);
+    }
   };
 
   return (
-    <div
-      className='h-screen flex items-center justify-center relative gap-10 flex-wrap bg-black'
+    <div className="min-h-screen flex bg-gray-50">
 
-    >
-      {/* Blur overlay — blurs the background image */}
-      {/* <div className='absolute w-full h-full top-0 left-0 backdrop-blur-sm bg-white/10'></div> */}
-
-      <div className='md:block hidden'>
-        <img src="/Auth/login.png" alt="" />
+      {/* ── Left panel — illustration (desktop) ── */}
+      <div className="hidden lg:flex flex-1 items-center justify-center bg-gradient-to-br from-[#fffbea] to-[#fff3b0] px-12">
+        <div className="text-center max-w-sm">
+          <img src="/Auth/login.png" alt="Login illustration" className="w-full max-w-xs mx-auto drop-shadow-lg" />
+          <h2 className="text-2xl font-bold text-gray-800 mt-6">Hajj Tour Admin</h2>
+          <p className="text-gray-500 text-sm mt-2 leading-relaxed">
+            Manage groups, track pilgrims and monitor devices in real-time.
+          </p>
+        </div>
       </div>
 
-      {/* Login Form */}
-      <div className='relative z-10 flex justify-center border border-[#fecd38] rounded-lg p-10 bg-black/40 shadow-lg'>
-        <div className='min-w-80'>
-          <h2 className='text-4xl font-medium text-center text-white'>Login</h2>
+      {/* ── Right panel — form ── */}
+      <div className="flex-1 flex items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md">
 
-          <div className='mt-5'>
-            <label className='font-semibold text-white' htmlFor="email">Email</label>
-            <input
-              placeholder='Enter your email'
-              className='mt-2 w-full p-2 border border-[#fecd38] rounded-md focus:outline-0 ring-0  bg-transparent text-white'
-              type="email"
-              name="email"
-              id="email"
-            />
-          </div>
-
-          <div className='mt-5'>
-            <label className='font-semibold text-white' htmlFor="password">Password</label>
-            <div className='relative'>
-              <input
-                placeholder='Enter your password'
-                className='mt-2 w-full p-2 border border-[#fecd38] rounded-md focus:outline-0 ring-0 bg-transparent text-white '
-                type={showPassword ? "text" : "password"}
-                name="password"
-                id="password"
-              />
-              <button
-                type="button"
-                onClick={togglePassword}
-                className='absolute cursor-pointer right-3 top-[30px] transform -translate-y-1/2 text-gray-500'
-              >
-                {!showPassword ? '🙈' : '👁️'}
-              </button>
+          {/* Logo + heading */}
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#fecd38] shadow-md mb-4">
+              <img src="/Auth/logo.png" alt="logo" className="w-8 h-8 object-contain" onError={(e) => { e.currentTarget.style.display='none'; }} />
+              <span className="text-2xl font-bold text-gray-900 hidden">H</span>
             </div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Welcome Back</h1>
+            <p className="text-gray-500 text-sm mt-1">Sign in to your admin panel</p>
           </div>
 
-          <div className='flex justify-between items-center my-5'>
-            <label htmlFor="remember">
-              <input type="checkbox" name="remember" id="remember" />
-              <span className='ml-2 text-gray-300'>Remember me</span>
-            </label>
-            <Link className='text-blue-600 text-sm' to="/auth/forget-password">
-              Forgot Password
-            </Link>
+          {/* Card */}
+          <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-7 sm:p-9">
+
+            {/* Error banner */}
+            {error && (
+              <div className="mb-5 px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm flex items-start gap-2">
+                <span className="mt-0.5 shrink-0">⚠</span>
+                <span>{error}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {/* Email */}
+              <div>
+                <label className="text-gray-700 font-semibold text-sm block mb-1.5" htmlFor="email">
+                  Email Address
+                </label>
+                <div className="flex items-center border border-gray-200 rounded-xl px-3 gap-2 bg-gray-50 focus-within:border-[#fecd38] focus-within:ring-2 focus-within:ring-[#fecd38]/20 transition-all">
+                  <HiOutlineMail className="text-gray-400 text-lg shrink-0" />
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    placeholder="admin@example.com"
+                    value={form.email}
+                    onChange={handleChange}
+                    autoComplete="email"
+                    required
+                    className="w-full py-2.5 bg-transparent text-gray-900 placeholder-gray-400 focus:outline-none text-sm"
+                  />
+                </div>
+              </div>
+
+              {/* Password */}
+              <div>
+                <label className="text-gray-700 font-semibold text-sm block mb-1.5" htmlFor="password">
+                  Password
+                </label>
+                <div className="flex items-center border border-gray-200 rounded-xl px-3 gap-2 bg-gray-50 focus-within:border-[#fecd38] focus-within:ring-2 focus-within:ring-[#fecd38]/20 transition-all">
+                  <HiOutlineLockClosed className="text-gray-400 text-lg shrink-0" />
+                  <input
+                    id="password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Enter your password"
+                    value={form.password}
+                    onChange={handleChange}
+                    autoComplete="current-password"
+                    required
+                    className="w-full py-2.5 bg-transparent text-gray-900 placeholder-gray-400 focus:outline-none text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="text-gray-400 hover:text-gray-600 transition-colors shrink-0"
+                  >
+                    {showPassword ? <HiEyeOff size={18} /> : <HiEye size={18} />}
+                  </button>
+                </div>
+              </div>
+
+              {/* Remember + Forgot */}
+              <div className="flex items-center justify-between">
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input type="checkbox" className="rounded accent-[#fecd38]" />
+                  <span className="text-gray-600 text-sm">Remember me</span>
+                </label>
+                <Link
+                  to="/auth/forget-password"
+                  className="text-[#ca9a00] text-sm hover:text-[#fecd38] transition-colors font-semibold"
+                >
+                  Forgot Password?
+                </Link>
+              </div>
+
+              {/* Submit */}
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full py-3 bg-[#fecd38] hover:bg-yellow-400 active:bg-yellow-500 text-gray-900 font-bold rounded-xl transition-colors disabled:opacity-60 disabled:cursor-not-allowed text-sm tracking-wide shadow-sm mt-1"
+              >
+                {isLoading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <span className="w-4 h-4 border-2 border-gray-900/30 border-t-gray-900 rounded-full animate-spin" />
+                    Signing in...
+                  </span>
+                ) : 'Sign In'}
+              </button>
+            </form>
           </div>
 
-          <div className='mt-5'>
-            <button className='cursor-pointer w-full p-2 bg-[#fecd38] font-semibold text-black rounded-md hover:bg-orange-600 transition-colors'>
-              Login
-            </button>
-          </div>
+          <p className="text-center text-gray-400 text-xs mt-6">
+            GPS Tracking Admin Panel &copy; {new Date().getFullYear()}
+          </p>
         </div>
       </div>
     </div>

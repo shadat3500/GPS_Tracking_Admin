@@ -25,14 +25,14 @@ const authApi = baseApi.injectEndpoints({
     }),
     forgotPassword: builder.mutation({
       query: (data) => ({
-        url: "/auth/forget-password",
+        url: "/auth/forgot-password",
         method: "POST",
         body: data,
       }),
     }),
     verifyEmail: builder.mutation({
       query: (data) => ({
-        url: "/auth/verify-otp",
+        url: "/auth/verify-email",
         method: "POST",
         body: data,
       }),

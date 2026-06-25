@@ -1,7 +1,6 @@
 import { Input } from "antd";
 import { Link, useNavigate } from "react-router-dom";
 import { FaEdit } from "react-icons/fa";
-import User_Profile from "/public/Auth/user.png";
 import { MdOutlineKeyboardArrowLeft } from "react-icons/md";
 import { useGetUserProfileQuery } from "../../redux/features/setting/settingApi";
 import Url from "../../redux/baseApi/forImageUrl";
@@ -30,7 +29,7 @@ const Personalinfo = () => {
                 <div className="lg:w-1/3 flex flex-col border border-dotted p-4 justify-center items-center gap-8">
                     <img
                         className="w-40 h-40 border p-2 rounded-full"
-                        src={user?.image ?  user?.image : User_Profile}
+                        src={user?.image ? user?.image : "/Auth/user.png"}
                         alt="User Profile"
                     />
                     <div className="flex flex-col justify-center items-center text-center">

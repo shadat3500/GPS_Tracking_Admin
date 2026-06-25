@@ -3,7 +3,6 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { MdOutlineKeyboardArrowLeft } from "react-icons/md";
 import { LuImagePlus } from "react-icons/lu";
-import defaultUserImage from "/public/Auth/user.png";
 import PhoneInput from "react-phone-number-input";
 import "react-phone-number-input/style.css";
 import { useGetUserProfileQuery, useUpdateProfileMutation } from "../../redux/features/setting/settingApi";
@@ -16,7 +15,7 @@ const PersonalinfoEdit = () => {
     const user = userProfile?.data;
 
     const [fileList, setFileList] = useState([]);
-    const [imageUrl, setImageUrl] = useState(defaultUserImage);
+    const [imageUrl, setImageUrl] = useState("/Auth/user.png");
     const [updateImage, setUpdateImage] = useState(null);
     const [phoneNumber, setPhoneNumber] = useState("");
 
@@ -28,7 +27,7 @@ const PersonalinfoEdit = () => {
                 email: user.email || "",
             });
             setPhoneNumber(user.phoneNumber || "");
-            setImageUrl(user.profileImageUrl ? Url + user.profileImageUrl : defaultUserImage);
+            setImageUrl(user.profileImageUrl ? Url + user.profileImageUrl : "/Auth/user.png");
         }
     }, [user, form]);
 

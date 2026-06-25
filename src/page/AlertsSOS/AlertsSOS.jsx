@@ -197,7 +197,7 @@ const AlertsSOS = () => {
         {/* Map */}
         <div className="flex-1 bg-white border border-gray-200 rounded-2xl overflow-hidden">
           <div className="relative" style={{ height: 480 }}>
-            <div className="absolute top-3 left-3 z-[999] flex bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm">
+            <div className="absolute top-3 left-3 z-[500] flex bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm">
               {["Map", "Satellite"].map((t) => (
                 <button key={t} onClick={() => setMapType(t.toLowerCase())}
                   className={`px-4 py-1.5 text-xs font-semibold transition-colors ${
@@ -207,7 +207,7 @@ const AlertsSOS = () => {
             </div>
             <div ref={mapRef} style={{ height: "100%", width: "100%" }} />
             {/* Legend */}
-            <div className="absolute bottom-0 left-0 right-0 z-[999] bg-white/90 border-t border-gray-100 px-4 py-2 flex gap-5">
+            <div className="absolute bottom-0 left-0 right-0 z-[500] bg-white/90 border-t border-gray-100 px-4 py-2 flex gap-5">
               {[
                 { color:"#ef4444", label:"Active SOS" },
                 { color:"#f97316", label:"In Progress" },

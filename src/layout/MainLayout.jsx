@@ -5,29 +5,29 @@ import { useState } from "react";
 
 const MainLayout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const toggleSidebar = () => setIsSidebarOpen((prev) => !prev);
 
-  const toggleSidebar = () => {
-    setIsSidebarOpen(!isSidebarOpen);
-  };
   return (
-    <main className="w-full h-full flex  min-h-screen relative">
+    <main className="w-full min-h-screen flex relative bg-gray-50">
       <Sidebar isSidebarOpen={isSidebarOpen} toggleSidebar={toggleSidebar} />
+
       {/* Main Content */}
-      <section className="w-full h-full md:ml-[200px] lg:ml-[250px] xl:ml-[280px]">
+      <section className="flex-1 flex flex-col min-h-screen w-full md:ml-[200px] lg:ml-[220px] xl:ml-[240px]">
         <Header toggleSidebar={toggleSidebar} />
-        <div className="px-4">
+        <div className="flex-1 px-3 sm:px-4 lg:px-6 pb-6">
           <Outlet />
         </div>
       </section>
 
-      {/* Overlay when sidebar is open on mobile */}
+      {/* Mobile sidebar overlay */}
       {isSidebarOpen && (
         <div
-          className="fixed inset-0  opacity-50 z-30 px-10"
+          className="fixed inset-0 bg-black/40 z-[1100] md:hidden"
           onClick={toggleSidebar}
-        ></div>
+        />
       )}
     </main>
   );
 };
+
 export default MainLayout;
